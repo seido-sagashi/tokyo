@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 安全のための設定：このページから外部へ通信しない・外部の部品を読み込まない -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>使える制度さがし（大阪府・東京23区／試作版）</title>
+<meta name="description" content="大阪府の43市町村と東京23区に対応。4つの質問に答えると、使える可能性のある給付金・助成・相談窓口が分かります。個人情報は聞きません。役所の公式サイトではなく、公式ページをもとに個人がまとめたものです。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="使える制度さがし（大阪府・東京23区／試作版）">
+<meta property="og:description" content="大阪府の43市町村と東京23区に対応。4つの質問に答えると、使える可能性のある給付金・助成・相談窓口が分かります。個人情報は聞きません。">
+<meta property="og:url" content="https://seido-sagashi.github.io/">
+<meta name="twitter:card" content="summary">
+<style>
+  :root {
+    --bg: #f6f4ee; --card: #ffffff; --ink: #1d2a2c; --muted: #58666a; --line: #dedad0;
+    --accent: #0b6e69; --accent-ink: #ffffff; --accent-soft: #e2f1ef;
+    --warn-bg: #fff4d6; --warn-ink: #6b4a00;
+    --kuni: #33506e; --fu: #6b3fa0; --shi: #b4511a; --end: #8a8f92;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12191a; --card: #1b2526; --ink: #e9efef; --muted: #a3b1b3; --line: #2e3c3e;
+      --accent: #4cc2b8; --accent-ink: #08201e; --accent-soft: #1d3634;
+      --warn-bg: #3a3013; --warn-ink: #f3dc9a;
+      --kuni: #8fb3d9; --fu: #c2a2ee; --shi: #f0a573; --end: #8a9698;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+    font-size: 17px; line-height: 1.75; padding-bottom: 96px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+  header.top { padding: 28px 0 8px; }
+  header.top h1 { font-size: 1.6rem; line-height: 1.35; margin: 0 0 6px; }
+  header.top p { margin: 0; color: var(--muted); }
+  .trial { display: inline-block; font-size: .8rem; font-weight: 700; background: var(--warn-bg); color: var(--warn-ink); border-radius: 999px; padding: 2px 12px; margin-bottom: 10px; }
+
+  .q { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 20px; margin-top: 16px; }
+  .q h2 { font-size: 1.1rem; margin: 0 0 4px; display: flex; gap: 10px; align-items: baseline; }
+  .q h2 .num { flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: inline-grid; place-items: center; font-size: .9rem; }
+  .q .hint { color: var(--muted); font-size: .92rem; margin: 0 0 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    font: inherit; color: var(--ink); background: var(--card); border: 2px solid var(--line);
+    border-radius: 12px; padding: 10px 14px; min-height: 48px; cursor: pointer; text-align: left; line-height: 1.4;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+  .chip[aria-pressed="true"]::before { content: "✓ "; color: var(--accent); }
+  .chip:focus-visible, select:focus-visible, .btn:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .sub { margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--accent-soft); }
+  .sub p { margin: 0 0 10px; font-weight: 700; font-size: .95rem; }
+  select { font: inherit; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 48px; width: 100%; max-width: 360px; }
+  .note { margin-top: 10px; font-size: .92rem; background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 8px 12px; }
+
+  #results { margin-top: 28px; scroll-margin-top: 12px; }
+  #results h2.res { font-size: 1.35rem; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 14px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .filter { font: inherit; font-size: .92rem; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 14px; min-height: 40px; cursor: pointer; }
+  .filter[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  h3.group { font-size: 1.05rem; margin: 26px 0 8px; padding-left: 10px; border-left: 5px solid var(--accent); }
+
+  details.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
+  details.card > summary { list-style: none; cursor: pointer; padding: 14px 44px 14px 16px; position: relative; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::after { content: "＋"; position: absolute; right: 16px; top: 14px; color: var(--accent); font-weight: 700; }
+  details.card[open] > summary::after { content: "－"; }
+  .name { font-weight: 700; font-size: 1.05rem; line-height: 1.45; display: block; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+  .badge { font-size: .76rem; font-weight: 700; border-radius: 6px; padding: 1px 8px; border: 1.5px solid currentColor; }
+  .b-kuni { color: var(--kuni); } .b-fu { color: var(--fu); } .b-shi { color: var(--shi); }
+  .b-kind { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+  .b-end { color: var(--end); }
+  .b-dan { font-weight: 700; }
+  .b-check { color: var(--warn-ink); background: var(--warn-bg); border-color: transparent; }
+  .sum { color: var(--muted); font-size: .95rem; display: block; }
+  .body { padding: 2px 16px 16px; border-top: 1px dashed var(--line); }
+  .body dl { margin: 12px 0 0; }
+  .body dt { font-weight: 700; font-size: .88rem; color: var(--accent); margin-top: 10px; }
+  .body dd { margin: 0; }
+  .link { display: inline-block; margin-top: 14px; font-weight: 700; color: var(--accent); }
+  .empty { background: var(--card); border: 1px dashed var(--line); border-radius: 14px; padding: 22px 18px; color: var(--muted); }
+  .btn { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 48px; cursor: pointer; background: var(--accent); color: var(--accent-ink); }
+  .btn.ghost { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+
+  .about { margin-top: 36px; font-size: .92rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; }
+  .about h2 { font-size: 1rem; color: var(--ink); margin: 0 0 6px; }
+  .about ul { margin: 0; padding-left: 1.2em; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
+  .bar .wrap { display: flex; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+  .bar .count { flex: 1; line-height: 1.3; font-size: .92rem; }
+  .bar .count b { font-size: 1.5rem; color: var(--accent); margin: 0 2px; }
+
+  @media print {
+    body { background: #fff; color: #000; padding: 0; font-size: 11pt; }
+    .q, .bar, .tools, .about, header.top p, .trial, .noprint { display: none !important; }
+    details.card { border: 1px solid #999; break-inside: avoid; }
+    details.card > summary::after { content: ""; }
+    .link::after { content: "（" attr(href) "）"; font-weight: 400; word-break: break-all; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="trial">試作版・内容確認中</span>
+    <h1>使える制度さがし</h1>
+    <p>4つの質問に答えると、あなたが使える可能性のある給付金・助成・相談窓口が分かります。入力した内容はどこにも送られず、保存もされません。</p>
+    <p>大阪府の43市町村と、東京23区に対応しています。このページは役所の公式サイトではありません。国・都道府県・市区町村の公式ページをもとに、個人がまとめたものです。</p>
+  </header>
+
+  <section class="q" aria-labelledby="q1">
+    <h2 id="q1"><span class="num">1</span>どこに住んでいますか？</h2>
+    <p class="hint">市区町村によって使える制度が変わります。</p>
+    <select id="city" aria-labelledby="q1"></select>
+    <div id="cityNote" class="note" hidden></div>
+  </section>
+
+  <section class="q" aria-labelledby="q2">
+    <h2 id="q2"><span class="num">2</span>あなたの年齢は？</h2>
+    <p class="hint">答えなくても進めます。</p>
+    <div class="chips" id="age"></div>
+  </section>
+
+  <section class="q" aria-labelledby="q3">
+    <h2 id="q3"><span class="num">3</span>働き方は？</h2>
+    <p class="hint">入っている保険によって使える制度が変わります。答えなくても進めます。</p>
+    <div class="chips" id="work"></div>
+  </section>
+
+  <section class="q" aria-labelledby="q4">
+    <h2 id="q4"><span class="num">4</span>今の状況に当てはまるものは？</h2>
+    <p class="hint">いくつでも選べます。少しでも当てはまるものを選んでください。</p>
+    <div class="chips" id="situ"></div>
+    <div class="sub" id="kidsBox" hidden>
+      <p>お子さんの年代は？（いくつでも）</p>
+      <div class="chips" id="kids"></div>
+    </div>
+  </section>
+
+  <section id="results" aria-live="polite">
+    <h2 class="res" id="resTitle">結果</h2>
+    <p class="lead" id="resLead"></p>
+    <div class="tools noprint" id="filters"></div>
+    <div id="list"></div>
+  </section>
+
+  <section class="about">
+    <h2>使う前に知っておいてほしいこと</h2>
+    <ul>
+      <li>このページは、役所が作った公式サイトではありません。公式ページをもとに個人がまとめたもので、すべての制度を載せているわけではありません。</li>
+      <li>ここに出るのは「対象になる可能性がある制度」です。実際に受けられるかどうかは、所得などの細かい条件で決まります。必ず窓口や公式ページで確かめてください。</li>
+      <li>制度の内容や金額は年度ごとに変わります。<span id="asof"></span></li>
+      <li>内容は公式ページをもとに確かめていますが、古くなっていたり、読み違えていたりする場合があります。「内容確認中」と付いた制度は、金額や条件の確認がまだ終わっていません。</li>
+      <li>「団体・NPOの支援」と付いたものは、役所ではなく、地域の団体やNPO、ボランティアがやっている支援です。国・都・区の公式ページで紹介されているものだけを載せています。開く日や場所は変わりやすいので、行く前に確かめてください。</li>
+      <li>窓口や電話では、制度の名前を伝えて「これについて聞きたい」と言うと話が早く進みます。</li>
+    </ul>
+    <h2>安全について</h2>
+    <ul>
+      <li>名前、住所、電話番号、メールアドレスなどは、いっさい聞きません。入力する場所もありません。</li>
+      <li>選んだ内容（年齢や状況）は、あなたのスマホやパソコンの中だけで使われます。どこにも送られず、ページを閉じると消えます。</li>
+      <li>会員登録、ログイン、アプリのインストールは必要ありません。</li>
+      <li>広告や、利用者を追跡する仕組みは入れていません。</li>
+      <li>リンクは、国・都道府県・市区町村などの公式ページにだけ付けています。リンクを押すと、その公式サイトに移動します。</li>
+      <li>このページが、お金の振り込みや暗証番号、マイナンバーを求めることはありません。もし求める画面が出たら、それはこのページではありません。すぐに閉じてください。</li>
+    </ul>
+  </section>
+</div>
+
+<div class="bar noprint">
+  <div class="wrap">
+    <div class="count">使えそうな制度<br><b id="n">0</b>件</div>
+    <button class="btn ghost" id="reset" type="button">やり直す</button>
+    <button class="btn" id="go" type="button">結果を見る</button>
+  </div>
+</div>
+
+<!-- data:start -->
+<script src="data-kuni.js"></script>
+<script src="data-osaka.js"></script>
+<script src="data-tokyo.js"></script>
+<!-- data:end -->
+<script>
+(function () {
+  "use strict";
+  var D = window.SEIDO;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- 質問の選択肢 ----
+  var AGES = [
+    { id: "a1", label: "39歳以下", max: 39 },
+    { id: "a2", label: "40〜64歳", max: 64 },
+    { id: "a3", label: "65〜69歳", max: 69 },
+    { id: "a4", label: "70歳以上", max: 200 }
+  ];
+  var WORKS = [
+    { id: "会社員", label: "会社員・公務員・パートなど（勤め先の保険に入っている）" },
+    { id: "自営業・フリーランス", label: "自営業・フリーランス" },
+    { id: "無職", label: "今は働いていない" }
+  ];
+  var SITUS = [
+    { id: "妊娠出産", label: "妊娠している・出産した（予定や希望を含む）" },
+    { id: "子育て", label: "子どもを育てている" },
+    { id: "ひとり親", label: "ひとりで子どもを育てている" },
+    { id: "失業・離職", label: "仕事を辞めた・失った" },
+    { id: "仕事の悩み", label: "仕事のトラブルで悩んでいる" },
+    { id: "学び直し", label: "資格を取りたい・学び直したい" },
+    { id: "病気・けが", label: "病気やけがで医療費がかかっている" },
+    { id: "障害", label: "自分や家族に障害がある" },
+    { id: "介護", label: "家族の介護をしている" },
+    { id: "住まい", label: "家賃や住まいのことで困っている" },
+    { id: "低所得・生活困窮", label: "生活費が足りない" },
+    { id: "返済", label: "借金や奨学金の返済が苦しい" },
+    { id: "大学生等", label: "大学・短大・専門学校に通っている（本人または子ども）" },
+    { id: "家族を亡くした", label: "家計を支えていた家族を亡くした" },
+    { id: "ひきこもり", label: "ひきこもりの状態が続いている（本人または家族）" }
+  ];
+  var KIDS = [
+    { id: "未就学", label: "小学校に入る前" },
+    { id: "小中学生", label: "小学生・中学生" },
+    { id: "高校生", label: "高校生" }
+  ];
+  var WORK_TAGS = ["会社員", "自営業・フリーランス", "無職"];
+  var KINDS = [
+    { id: "money", label: "お金がもらえる", match: ["給付"] },
+    { id: "less", label: "負担が減る", match: ["減免", "控除", "返済の軽減"] },
+    { id: "loan", label: "借りられる", match: ["貸付"] },
+    { id: "talk", label: "相談・サービス", match: ["相談", "サービス"] }
+  ];
+  var GROUP_ORDER = ["妊娠・出産", "子育て", "教育", "医療", "仕事", "住まい", "生活", "年金・保険料", "税金", "介護", "障害", "高齢", "相談"];
+
+  var state = { pref: 0, city: "", age: null, work: null, situ: {}, kids: {}, kind: null };
+
+  // ---- 部品 ----
+  function chip(label, pressed, onClick) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = label;
+    b.setAttribute("aria-pressed", pressed ? "true" : "false");
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  function single(el, list, key) {
+    el.textContent = "";
+    list.forEach(function (o) {
+      el.appendChild(chip(o.label, state[key] === o.id, function () {
+        state[key] = state[key] === o.id ? null : o.id; draw();
+      }));
+    });
+  }
+  function multi(el, list, key) {
+    el.textContent = "";
+    list.forEach(function (o) {
+      el.appendChild(chip(o.label, !!state[key][o.id], function () {
+        state[key][o.id] = !state[key][o.id]; draw();
+      }));
+    });
+  }
+
+  // ---- 市町村の選択 ----
+  function fillCity() {
+    var sel = $("city");
+    var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "選んでください"; sel.appendChild(o0);
+    D["都道府県"].forEach(function (p, pi) {
+      var g = document.createElement("optgroup"); g.label = p["名前"];
+      p["市町村"].forEach(function (c) {
+        var o = document.createElement("option");
+        o.value = pi + "|" + c["名前"];
+        o.textContent = c["名前"] + (c["制度"] ? "" : "（市町村の制度は準備中）");
+        g.appendChild(o);
+      });
+      sel.appendChild(g);
+    });
+    sel.addEventListener("change", function () {
+      var v = sel.value.split("|");
+      state.pref = v[0] ? Number(v[0]) : 0; state.city = v[1] || ""; draw();
+    });
+  }
+  function cityData() {
+    var p = D["都道府県"][state.pref];
+    if (!state.city) return null;
+    return p["市町村"].filter(function (c) { return c["名前"] === state.city; })[0] || null;
+  }
+
+  // ---- 判定 ----
+  function userTags() {
+    var t = {};
+    Object.keys(state.situ).forEach(function (k) { if (state.situ[k]) t[k] = true; });
+    var kids = Object.keys(state.kids).filter(function (k) { return state.kids[k]; });
+    if (t["ひとり親"]) t["子育て"] = true;
+    if (!t["子育て"]) kids = [];
+    if (kids.indexOf("高校生") >= 0) t["高校生"] = true;
+    var age = AGES.filter(function (a) { return a.id === state.age; })[0];
+    if (age && age.max >= 65) t["高齢"] = true;
+    return { tags: t, kids: kids, age: age || null };
+  }
+  function judge(s, u) {
+    var tags = s["対象タグ"];
+    var work = tags.filter(function (x) { return WORK_TAGS.indexOf(x) >= 0; });
+    var situ = tags.filter(function (x) { return WORK_TAGS.indexOf(x) < 0; });
+    if (s["最低年齢"] && u.age && u.age.max < s["最低年齢"]) return null;
+    if (work.length && state.work && work.indexOf(state.work) < 0) return null;
+    var hits = situ.filter(function (x) { return u.tags[x]; });
+    var ok = s["条件"] === "すべて" ? hits.length === situ.length : hits.length > 0;
+    if (ok && s["子の年代"] && u.kids.length) {
+      var onlyKids = hits.every(function (x) { return x === "子育て"; });
+      var kidHit = s["子の年代"].some(function (k) { return u.kids.indexOf(k) >= 0; });
+      if (onlyKids && !kidHit) ok = false;
+    }
+    if (ok) return "match";
+    if (situ.indexOf("誰でも") >= 0) return "anyone";
+    return null;
+  }
+  function allSchemes() {
+    var p = D["都道府県"][state.pref];
+    var out = [];
+    D["国"]["制度"].forEach(function (s) { out.push({ s: s, level: "国", cls: "b-kuni", date: D["国"]["確認日"] }); });
+    if (state.city) {
+      p["制度"].forEach(function (s) { out.push({ s: s, level: p["名前"], cls: "b-fu", date: p["確認日"] }); });
+      var c = cityData();
+      if (c && c["制度"]) c["制度"].forEach(function (s) { out.push({ s: s, level: c["名前"], cls: "b-shi", date: c["確認日"] }); });
+    }
+    // 市町村のほうに詳しい案内がある制度は、国や都道府県の同じ制度を隠す
+    var hide = {};
+    out.forEach(function (it) { (it.s["置き換える"] || []).forEach(function (id) { hide[id] = true; }); });
+    out = out.filter(function (it) { return !hide[it.s.id]; });
+    return out;
+  }
+
+  // ---- 結果の表示 ----
+  function kindLabel(kind) {
+    for (var i = 0; i < KINDS.length; i++) if (KINDS[i].match.indexOf(kind) >= 0) return KINDS[i];
+    return KINDS[3];
+  }
+  function jpDate(d) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || "");
+    return m ? m[1] + "年" + Number(m[2]) + "月" + Number(m[3]) + "日" : (d || "");
+  }
+  function badge(text, cls) { var b = document.createElement("span"); b.className = "badge " + cls; b.textContent = text; return b; }
+  function row(dl, k, v) {
+    var dt = document.createElement("dt"); dt.textContent = k;
+    var dd = document.createElement("dd"); dd.textContent = v;
+    dl.appendChild(dt); dl.appendChild(dd);
+  }
+  function card(item) {
+    var s = item.s;
+    var d = document.createElement("details"); d.className = "card";
+    var sm = document.createElement("summary");
+    var nm = document.createElement("span"); nm.className = "name"; nm.textContent = s["名称"]; sm.appendChild(nm);
+    var bs = document.createElement("span"); bs.className = "badges";
+    bs.appendChild(badge(kindLabel(s["種類"]).label, "b-kind"));
+    bs.appendChild(badge(item.level, item.cls));
+    if (s["運営"] === "団体") bs.appendChild(badge("団体・NPOの支援", "b-dan"));
+    if (s["受付状況"] === "終了") bs.appendChild(badge("今年の受付は終了", "b-end"));
+    if (s["確認"] !== "検索で確認") bs.appendChild(badge("内容確認中", "b-check"));
+    sm.appendChild(bs);
+    var su = document.createElement("span"); su.className = "sum"; su.textContent = s["概要"]; sm.appendChild(su);
+    d.appendChild(sm);
+    var body = document.createElement("div"); body.className = "body";
+    var dl = document.createElement("dl");
+    row(dl, "対象になる人", s["対象"]);
+    row(dl, "金額・内容", s["金額"]);
+    row(dl, "どこに申し込むか", s["申請先"]);
+    if (item.date) row(dl, "この情報を調べた日", jpDate(item.date));
+    body.appendChild(dl);
+    if (s.url && /^https:\/\//.test(s.url)) {
+      var a = document.createElement("a"); a.className = "link"; a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = "公式ページを見る"; body.appendChild(a);
+    }
+    d.appendChild(body);
+    return d;
+  }
+  function renderGroups(box, items) {
+    var groups = {};
+    items.forEach(function (it) { (groups[it.s["分野"]] = groups[it.s["分野"]] || []).push(it); });
+    var names = Object.keys(groups).sort(function (a, b) {
+      var ia = GROUP_ORDER.indexOf(a), ib = GROUP_ORDER.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    names.forEach(function (g) {
+      var h = document.createElement("h3"); h.className = "group"; h.textContent = g + "（" + groups[g].length + "件）"; box.appendChild(h);
+      groups[g].sort(function (a, b) { return (a.s["受付状況"] === "終了") - (b.s["受付状況"] === "終了"); });
+      groups[g].forEach(function (it) { box.appendChild(card(it)); });
+    });
+  }
+
+  function datesLine() {
+    var parts = ["国の制度は " + jpDate(D["国"]["確認日"])];
+    var c = cityData();
+    if (state.city) {
+      var p = D["都道府県"][state.pref];
+      parts.push(p["名前"] + "の制度は " + jpDate(p["確認日"]));
+      if (c && c["制度"]) parts.push(c["名前"] + "の制度は " + jpDate(c["確認日"]));
+    }
+    return " " + parts.join("、") + " に調べた情報です。";
+  }
+  function draw() {
+    single($("age"), AGES, "age");
+    single($("work"), WORKS, "work");
+    multi($("situ"), SITUS, "situ");
+    multi($("kids"), KIDS, "kids");
+    var u = userTags();
+    $("kidsBox").hidden = !u.tags["子育て"];
+
+    var note = $("cityNote"), c = cityData();
+    if (c && !c["制度"]) {
+      note.hidden = false;
+      note.textContent = c["名前"] + "独自の制度はまだ準備中です。国と" + D["都道府県"][state.pref]["名前"] + "の制度だけを表示します。";
+    } else note.hidden = true;
+
+    var matched = [], anyone = [];
+    allSchemes().forEach(function (it) {
+      var r = judge(it.s, u);
+      if (r === "match") matched.push(it); else if (r === "anyone") anyone.push(it);
+    });
+    var answered = Object.keys(u.tags).length > 0;
+    $("n").textContent = matched.length;
+
+    var fl = $("filters"); fl.textContent = "";
+    var list = $("list"); list.textContent = "";
+    if (!answered) {
+      $("resTitle").textContent = "結果はここに出ます";
+      $("resLead").textContent = "";
+      var e = document.createElement("div"); e.className = "empty";
+      e.textContent = "質問4で当てはまる状況を選ぶと、使える可能性のある制度がここに並びます。" + (state.city ? "" : "先に質問1で住んでいる市町村を選ぶと、都道府県と市町村の制度も一緒に表示されます。");
+      list.appendChild(e);
+      return;
+    }
+    $("resTitle").textContent = "当てはまりそうな制度は " + matched.length + " 件です";
+    $("resLead").textContent = (state.city ? "" : "市町村を選んでいないので、国の制度だけを表示しています。") + "制度の名前を押すと、対象・金額・申し込み先が開きます。" + datesLine();
+
+    KINDS.forEach(function (k) {
+      var n = matched.filter(function (it) { return kindLabel(it.s["種類"]).id === k.id; }).length;
+      if (!n) return;
+      var b = document.createElement("button"); b.type = "button"; b.className = "filter";
+      b.textContent = k.label + " " + n; b.setAttribute("aria-pressed", state.kind === k.id ? "true" : "false");
+      b.addEventListener("click", function () { state.kind = state.kind === k.id ? null : k.id; draw(); });
+      fl.appendChild(b);
+    });
+    var pr = document.createElement("button"); pr.type = "button"; pr.className = "filter"; pr.textContent = "印刷する";
+    pr.addEventListener("click", function () {
+      var all = document.querySelectorAll("details.card"); for (var i = 0; i < all.length; i++) all[i].open = true;
+      window.print();
+    });
+    fl.appendChild(pr);
+
+    var shown = state.kind ? matched.filter(function (it) { return kindLabel(it.s["種類"]).id === state.kind; }) : matched;
+    if (!shown.length) {
+      var e2 = document.createElement("div"); e2.className = "empty";
+      e2.textContent = "選んだ条件に当てはまる制度は、今のところ登録されていません。条件を変えるか、下の相談窓口を使ってみてください。";
+      list.appendChild(e2);
+    } else renderGroups(list, shown);
+
+    if (anyone.length && !state.kind) {
+      var h = document.createElement("h3"); h.className = "group"; h.textContent = "誰でも使えるもの（" + anyone.length + "件）"; list.appendChild(h);
+      anyone.forEach(function (it) { list.appendChild(card(it)); });
+    }
+  }
+
+  $("go").addEventListener("click", function () { $("results").scrollIntoView(); });
+  $("reset").addEventListener("click", function () {
+    state.age = null; state.work = null; state.situ = {}; state.kids = {}; state.kind = null;
+    draw(); window.scrollTo(0, 0);
+  });
+  $("asof").textContent = "調べた日は、結果の上と、それぞれの制度を開いた中に書いています。";
+  fillCity();
+  draw();
+})();
+</script>
+</body>
+</html>
